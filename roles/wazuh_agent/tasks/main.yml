@@ -13,3 +13,15 @@
     components: main
     architectures: amd64
     signed_by: https://packages.wazuh.com/key/GPG-KEY-WAZUH
+  register: wazuh_agent_repository
+
+- name: Install the Wazuh agent
+  ansible.builtin.apt:
+    name: "wazuh-agent={{ wazuh_agent_version }}"
+    state: present
+    cache_valid_time: "{{ (wazuh_agent_repository is changed) | ternary(0, 3600) }}"
+
+- name: Hold the Wazuh agent at its installed version
+  ansible.builtin.dpkg_selections:
+    name: wazuh-agent
+    selection: hold
