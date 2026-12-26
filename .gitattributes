@@ -1,0 +1,2 @@
+# Ansible runs on Linux, so every text file is checked out with LF endings.
+* text=auto eol=lf

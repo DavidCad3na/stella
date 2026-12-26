@@ -1,0 +1,15 @@
+---
+- name: Install the library that deb822_repository needs
+  ansible.builtin.apt:
+    name: python3-debian
+    state: present
+
+- name: Add the Wazuh 5.x repository
+  ansible.builtin.deb822_repository:
+    name: wazuh
+    types: deb
+    uris: https://packages.wazuh.com/production/5.x/apt/
+    suites: stable
+    components: main
+    architectures: amd64
+    signed_by: https://packages.wazuh.com/key/GPG-KEY-WAZUH

@@ -1,0 +1,5 @@
+---
+- name: Configure Proxmox nodes
+  hosts: proxmox
+  roles:
+    - role: wazuh_agent

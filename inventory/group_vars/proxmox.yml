@@ -1,0 +1,3 @@
+---
+# Must not be newer than the Wazuh manager.
+wazuh_agent_version: "5.0.0-1"

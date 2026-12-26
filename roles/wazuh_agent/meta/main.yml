@@ -1,0 +1,6 @@
+---
+galaxy_info:
+  standalone: false
+  description: Install, enroll and start the Wazuh 5.x agent on Debian-based hosts
+
+dependencies: []

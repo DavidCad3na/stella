@@ -1,0 +1,3 @@
+---
+# Root-only file on each node that holds the enrollment token.
+wazuh_agent_enrollment_token_file: /etc/homelab/wazuh-enrollment-token
