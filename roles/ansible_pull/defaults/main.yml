@@ -1,0 +1,22 @@
+---
+ansible_pull_repository: https://github.com/DavidCad3na/stella.git
+
+# Hosts follow this branch, not main. GitHub Actions moves it to a commit on
+# main once ansible-lint passes.
+ansible_pull_branch: stable
+
+# The host that tries each commit first. The others apply a commit only after
+# this host has passed it. Empty means every host follows the branch directly.
+ansible_pull_first_host: ""
+
+# Services that must be running after a run for it to count as passed.
+ansible_pull_health_services: []
+
+# SSH public keys allowed to sign commits. Hosts refuse every other commit.
+ansible_pull_signing_keys: []
+
+# Wait between checks for a new commit.
+ansible_pull_interval: 30s
+
+# How often to apply the current commit again when nothing is new.
+ansible_pull_reapply_minutes: 60

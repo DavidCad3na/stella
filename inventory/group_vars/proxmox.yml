@@ -1,3 +1,13 @@
 ---
 # Must not be newer than the Wazuh manager.
 wazuh_agent_version: "5.0.0-1"
+
+# node1 tries each commit first. node0 waits until node1 has passed it.
+ansible_pull_first_host: node1
+ansible_pull_health_services:
+  - wazuh-agent
+  - pveproxy
+
+# Public keys. Nodes refuse commits not signed by one of these.
+ansible_pull_signing_keys:
+  - ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIJiYLKxWuOGBktRGGo2ahItePVsgtKYeHcqrEB7uca+Z stella-signing

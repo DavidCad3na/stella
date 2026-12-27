@@ -16,3 +16,16 @@ Installs, enrolls and starts the Wazuh 5.x agent on Debian-based hosts.
 |---|---|---|
 | `wazuh_agent_enrollment_token_file` | `defaults/main.yml` | Path to the token file on the host |
 | `wazuh_agent_version` | `inventory/group_vars/proxmox.yml` | Exact package version to install |
+
+## Enrollment
+
+The role enrolls a host once, when `/var/ossec/etc/client.keys` is missing or
+empty, then starts the agent. After that the token file can be deleted. A host
+with neither a key nor a token gets the package, but the agent stays stopped.
+
+Enrollment output is hidden. If that task fails, run the command on the host to
+see why:
+
+    /var/ossec/bin/wazuh-agent-auth --token-file /etc/homelab/wazuh-enrollment-token
+
+It refuses to run while the agent is running.

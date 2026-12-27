@@ -1,0 +1,102 @@
+#!/bin/bash
+# Applies one exact, signed commit of the homelab repository to this host.
+#
+# The first host takes the newest commit on the followed branch. Every other
+# host sets FOLLOW_HOST and takes only the commit that host has already passed.
+# Settings come from ansible-pull.service.
+set -euo pipefail
+
+: "${REPOSITORY:?}" "${BRANCH:?}" "${STATE_DIRECTORY:?}"
+
+die() {
+  echo "$*" >&2
+  exit 1
+}
+
+require_commit_id() {
+  [[ $1 =~ ^[0-9a-f]{40}$ ]] || die "Not a commit ID: $1"
+}
+
+newest_commit() {
+  git ls-remote --exit-code "$REPOSITORY" "refs/heads/$BRANCH" | cut -f1
+}
+
+commit_passed_by_first_host() {
+  local options=(-n -o BatchMode=yes -o ConnectTimeout=10)
+  # Check the host key the way Proxmox does between its own nodes.
+  local host_key=/etc/pve/nodes/$FOLLOW_HOST/ssh_known_hosts
+  if [[ -f $host_key ]]; then
+    options+=(-o "HostKeyAlias=$FOLLOW_HOST" -o "UserKnownHostsFile=$host_key"
+      -o GlobalKnownHostsFile=none)
+  fi
+  # shellcheck disable=SC2029 # The path is the same on every host.
+  ssh "${options[@]}" "root@$FOLLOW_HOST" cat "$STATE_DIRECTORY/last-good"
+}
+
+check_health() {
+  # Give a service that starts and then crashes time to show it.
+  sleep "${HEALTH_DELAY:-10}"
+
+  local service
+  for service in ${HEALTH_SERVICES:-}; do
+    systemctl is-active --quiet "$service" || die "Unhealthy: $service is not running"
+  done
+
+  if [[ -d /etc/pve ]]; then
+    pvecm status | grep -E '^Quorate:[[:space:]]+Yes' >/dev/null ||
+      die "Unhealthy: the cluster has no quorum"
+  fi
+}
+
+state() {
+  cat "$STATE_DIRECTORY/$1" 2>/dev/null || true
+}
+
+# True if the last run applied this commit, it is released, and it isn't due to
+# be applied again. Applying again now and then undoes changes made by hand.
+up_to_date() {
+  [[ $(state passed-once) == "$1" && $(state last-good) == "$1" ]] &&
+    [[ -n $(find "$STATE_DIRECTORY/last-good" -mmin "-${REAPPLY_MINUTES:-60}") ]]
+}
+
+main() {
+  local commit previous
+  commit=$(newest_commit) || die "No commit to apply: could not read $BRANCH"
+  require_commit_id "$commit"
+  # Checked before asking the first host, to avoid an SSH login every time.
+  if up_to_date "$commit"; then return; fi
+
+  if [[ -n ${FOLLOW_HOST:-} ]]; then
+    commit=$(commit_passed_by_first_host) ||
+      die "No commit to apply: could not get one from $FOLLOW_HOST"
+    require_commit_id "$commit"
+    if up_to_date "$commit"; then return; fi
+  fi
+
+  # Removed until this run passes, so a failure in between starts the count over.
+  previous=$(state passed-once)
+  rm -f "$STATE_DIRECTORY/passed-once"
+
+  echo "Applying $commit"
+  # --verify-commit: push access alone must not be enough to run code here. The
+  #   service tells git which signing keys to trust.
+  # --full: a shallow clone can't always reach an exact commit.
+  # --clean: a leftover local edit would otherwise block every later run.
+  ansible-pull --verify-commit --full --clean -U "$REPOSITORY" -C "$commit" \
+    -d "$STATE_DIRECTORY/repo" ||
+    die "Failed to apply $commit"
+  check_health
+
+  # Two passes in a row, because a commit can change this script. The first pass
+  # still runs the old copy; only the second proves the new one works.
+  if [[ $previous == "$commit" ]]; then
+    echo "$commit" >"$STATE_DIRECTORY/last-good.new"
+    mv "$STATE_DIRECTORY/last-good.new" "$STATE_DIRECTORY/last-good"
+    echo "Passed: $commit"
+  else
+    echo "Passed once, needs one more run: $commit"
+  fi
+  echo "$commit" >"$STATE_DIRECTORY/passed-once"
+}
+
+main

@@ -1,0 +1,5 @@
+---
+- name: Restart the ansible-pull timer
+  ansible.builtin.systemd_service:
+    name: ansible-pull.timer
+    state: restarted

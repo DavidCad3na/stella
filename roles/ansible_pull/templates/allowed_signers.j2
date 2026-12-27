@@ -1,0 +1,4 @@
+# {{ ansible_managed }}
+{% for key in ansible_pull_signing_keys %}
+stella namespaces="git" {{ key }}
+{% endfor %}

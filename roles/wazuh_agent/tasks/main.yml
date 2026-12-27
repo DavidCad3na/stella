@@ -25,3 +25,39 @@
   ansible.builtin.dpkg_selections:
     name: wazuh-agent
     selection: hold
+
+# The package creates client.keys empty, so an enrolled agent is one whose
+# file has content. That is also why "creates:" can't guard the enrollment.
+- name: Check whether the agent is already enrolled
+  ansible.builtin.stat:
+    path: /var/ossec/etc/client.keys
+  register: wazuh_agent_client_keys
+
+- name: Check whether an enrollment token is present
+  ansible.builtin.stat:
+    path: "{{ wazuh_agent_enrollment_token_file }}"
+  register: wazuh_agent_token
+
+- name: Enroll the agent with the manager
+  ansible.builtin.command:
+    argv:
+      - /var/ossec/bin/wazuh-agent-auth
+      - --token-file
+      - "{{ wazuh_agent_enrollment_token_file }}"
+  register: wazuh_agent_enrollment
+  when:
+    - not wazuh_agent_client_keys.stat.exists or wazuh_agent_client_keys.stat.size == 0
+    - wazuh_agent_token.stat.exists
+  changed_when: true
+  no_log: true
+
+# Skipped on a host that has neither a key nor a token, so the agent never
+# starts before it has enrolled.
+- name: Start the agent and enable it at boot
+  ansible.builtin.systemd_service:
+    name: wazuh-agent
+    state: started
+    enabled: true
+  when: >-
+    wazuh_agent_enrollment is changed or
+    (wazuh_agent_client_keys.stat.exists and wazuh_agent_client_keys.stat.size > 0)

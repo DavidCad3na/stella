@@ -9,6 +9,11 @@ name: ansible-lint
 permissions:
   contents: read
 
+# A newer push replaces an older run, so stable is never asked to move backward.
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
   lint:
     runs-on: ubuntu-latest
@@ -20,3 +25,22 @@ jobs:
 
       - name: Run ansible-lint
         uses: ansible/ansible-lint@b5609548ec49df35aabb89b6cb71de8f398cd195 # v26.11.1
+
+  # The nodes follow stable, so this is the step that releases a commit to them.
+  promote:
+    needs: lint
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - name: Move stable to this commit
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REFS: repos/${{ github.repository }}/git/refs
+        run: |
+          if gh api "$REFS/heads/stable" --silent; then
+            gh api -X PATCH "$REFS/heads/stable" -f sha="$GITHUB_SHA" -F force=false
+          else
+            gh api -X POST "$REFS" -f ref=refs/heads/stable -f sha="$GITHUB_SHA"
+          fi

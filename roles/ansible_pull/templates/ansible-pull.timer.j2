@@ -1,0 +1,14 @@
+# {{ ansible_managed }}
+[Unit]
+Description=Check GitHub for homelab changes
+
+[Timer]
+# Counted from when the timer starts, so enabling it by hand doesn't launch a
+# second run on top of the current one.
+OnActiveSec=2min
+OnUnitInactiveSec={{ ansible_pull_interval }}
+# The default allows up to a minute of delay.
+AccuracySec=1s
+
+[Install]
+WantedBy=timers.target

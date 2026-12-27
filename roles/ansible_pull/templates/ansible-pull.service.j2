@@ -1,0 +1,31 @@
+# {{ ansible_managed }}
+[Unit]
+Description=Apply homelab config from GitHub
+Wants=network-online.target
+After=network-online.target
+
+[Service]
+Type=oneshot
+Environment=HOME=/root
+Environment=LANG=C.UTF-8
+Environment=REPOSITORY={{ ansible_pull_repository }}
+Environment=BRANCH={{ ansible_pull_branch }}
+# Git settings: trust only signatures from the keys in this file.
+Environment=GIT_CONFIG_COUNT=2
+Environment=GIT_CONFIG_KEY_0=gpg.ssh.allowedSignersFile
+Environment=GIT_CONFIG_VALUE_0=/etc/ansible-pull/allowed_signers
+Environment=GIT_CONFIG_KEY_1=gpg.minTrustLevel
+Environment=GIT_CONFIG_VALUE_1=fully
+Environment=REAPPLY_MINUTES={{ ansible_pull_reapply_minutes }}
+Environment="HEALTH_SERVICES={{ ansible_pull_health_services | join(' ') }}"
+{% if ansible_pull_first_host and inventory_hostname != ansible_pull_first_host %}
+Environment=FOLLOW_HOST={{ ansible_pull_first_host }}
+{% endif %}
+StateDirectory=ansible-pull
+ExecStart=/usr/local/sbin/ansible-pull-staged
+# Hides systemd's own start and finish lines, which would repeat at every check.
+# The script's output and all failures are still logged.
+SyslogLevel=notice
+LogLevelMax=notice
+# A hung run would otherwise block every later one.
+TimeoutStartSec=30min
