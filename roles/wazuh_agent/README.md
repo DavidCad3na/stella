@@ -2,7 +2,7 @@
 
 Installs, enrolls and starts the Wazuh 5.x agent on Debian-based hosts.
 
-**Status:** in development.
+**Status:** running on `node0` and `node1`.
 
 ## Requirements
 
