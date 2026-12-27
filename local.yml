@@ -3,3 +3,4 @@
   hosts: proxmox
   roles:
     - role: wazuh_agent
+    - role: ansible_pull

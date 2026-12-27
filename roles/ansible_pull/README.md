@@ -3,7 +3,7 @@
 Applies this repository to each host on a systemd timer, so a signed commit
 pushed to `main` reaches the nodes without anyone logging in.
 
-**Status:** written, not yet listed in `local.yml`.
+**Status:** listed in `local.yml`. Each host needs one `ansible-pull` run by hand to start its timer.
 
 ## What happens after a push
 
